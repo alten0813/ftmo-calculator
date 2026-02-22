@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FTMO 專用部位計算機</title>
+    <style>
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            background-color: #121212; 
+            color: #ffffff; 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            height: 100vh; 
+            margin: 0; 
+        }
+        .calculator { 
+            background-color: #1e1e1e; 
+            padding: 30px; 
+            border-radius: 12px; 
+            box-shadow: 0 8px 20px rgba(0,0,0,0.6); 
+            width: 320px; 
+        }
+        h2 { 
+            text-align: center; 
+            color: #00bcd4; 
+            margin-top: 0;
+            margin-bottom: 25px; 
+            letter-spacing: 1px;
+        }
+        .form-group { 
+            margin-bottom: 18px; 
+        }
+        label { 
+            display: block; 
+            margin-bottom: 8px; 
+            font-size: 14px; 
+            color: #cccccc; 
+        }
+        select, input { 
+            width: 100%; 
+            padding: 12px; 
+            border: 1px solid #333; 
+            border-radius: 6px; 
+            background-color: #2c2c2c; 
+            color: #fff; 
+            box-sizing: border-box; 
+            font-size: 16px; 
+            transition: border-color 0.2s;
+        }
+        select:focus, input:focus { 
+            outline: none; 
+            border-color: #00bcd4; 
+        }
+        button { 
+            width: 100%; 
+            padding: 14px; 
+            background-color: #00bcd4; 
+            color: #121212; 
+            border: none; 
+            border-radius: 6px; 
+            font-size: 16px; 
+            cursor: pointer; 
+            transition: background-color 0.3s; 
+            margin-top: 10px; 
+            font-weight: bold; 
+        }
+        button:hover { 
+            background-color: #008ba3; 
+        }
+        .result { 
+            margin-top: 25px; 
+            padding: 20px; 
+            background-color: #2a2a2a; 
+            border-radius: 8px; 
+            text-align: center; 
+            border-left: 4px solid #00bcd4;
+        }
+        .result-value { 
+            font-size: 32px; 
+            font-weight: bold; 
+            color: #00bcd4; 
+            margin-top: 8px; 
+        }
+        .note { 
+            font-size: 13px; 
+            color: #888; 
+            margin-top: 20px; 
+            line-height: 1.5; 
+            background-color: #1a1a1a;
+            padding: 12px;
+            border-radius: 6px;
+        }
+        .highlight {
+            color: #bbb;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+<div class="calculator">
+    <h2>FTMO 風險計算機</h2>
+    
+    <div class="form-group">
+        <label for="riskAmount">單筆固定風險 (USD)</label>
+        <input type="number" id="riskAmount" value="500" disabled style="color: #00bcd4; font-weight: bold;">
+    </div>
+
+    <div class="form-group">
+        <label for="instrument">交易商品</label>
+        <select id="instrument">
+            <option value="us100">US100 (納斯達克)</option>
+            <option value="us30">US30 (道瓊)</option>
+            <option value="gold">黃金 CFD (XAUUSD)</option>
+        </select>
+    </div>
+
+    <div class="form-group">
+        <label for="slDistance">停損距離 (價格差)</label>
+        <input type="number" id="slDistance" placeholder="請輸入絕對價格差..." step="0.01">
+    </div>
+
+    <button onclick="calculateLotSize()">計算開倉手數</button>
+
+    <div class="result" id="resultBox" style="display: none;">
+        <div style="font-size: 14px; color: #ccc;">建議下單手數 (Lots)</div>
+        <div class="result-value" id="lotSizeResult">0.00</div>
+    </div>
+
+    <div class="note">
+        輸入範例說明：<br>
+        • 指數：進場 17000，停損 16980，請輸入 <span class="highlight">20</span>。<br>
+        • 黃金：進場 2000.5，停損 1998.5，請輸入 <span class="highlight">2</span>。
+    </div>
+</div>
+
+<script>
+    function calculateLotSize() {
+        // 固定參數
+        const risk = 500; 
+        const instrument = document.getElementById('instrument').value;
+        const slDistance = parseFloat(document.getElementById('slDistance').value);
+        const resultBox = document.getElementById('resultBox');
+        const lotSizeResult = document.getElementById('lotSizeResult');
+
+        // 輸入驗證
+        if (isNaN(slDistance) || slDistance <= 0) {
+            alert("請填寫大於 0 的有效停損距離！");
+            return;
+        }
+
+        let lotValuePerPoint = 0;
+
+        // FTMO 合約價值設定 (1手移動1大點的美元價值)
+        switch (instrument) {
+            case 'us100':
+            case 'us30':
+                // 指數：1手移動1點 = 1 USD
+                lotValuePerPoint = 1; 
+                break;
+            case 'gold':
+                // 黃金：1手 = 100盎司。移動1元 (如 2000 到 2001) = 100 USD
+                lotValuePerPoint = 100;
+                break;
+        }
+
+        // 核心公式： 手數 = 風險金額 / (停損點數 * 每手每點價值)
+        let lotSize = risk / (slDistance * lotValuePerPoint);
+
+        // 顯示結果，四捨五入到小數點後兩位 (FTMO 支援到 0.01 手)
+        lotSizeResult.innerText = lotSize.toFixed(2);
+        resultBox.style.display = 'block';
+    }
+</script>
+
+</body>
+</html>
